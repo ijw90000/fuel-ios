@@ -1,0 +1,30 @@
+name: build-unsigned-ipa
+on:
+  workflow_dispatch:
+  push:
+    paths-ignore: ["dist/**"]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project Fuel.xcodeproj -scheme Fuel -configuration Release \
+            -sdk iphoneos -destination "generic/platform=iOS" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        run: |
+          APP=$(find build -name "Fuel.app" -type d | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Fuel-unsigned.ipa Payload
+          ls -lh Fuel-unsigned.ipa
+          shasum -a 256 Fuel-unsigned.ipa
+          unzip -l Fuel-unsigned.ipa | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fuel-unsigned-ipa
+          path: Fuel-unsigned.ipa
