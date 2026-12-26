@@ -13,7 +13,7 @@
 未含（后续）：盘点校准、删除/纠错、定机型、设备档案编辑、导出、成员管理——仍走原 App。
 
 ## 构建（无 Mac）
-GitHub Actions macos-14 云端构建未签名 IPA：.github/workflows/build-ipa.yml，产物 Fuel-unsigned.ipa，dist/ 放直链包。
+GitHub Actions macos-latest（macos-14 标签本账号不支持，2026-12-26 实测取消） 云端构建未签名 IPA：.github/workflows/build-ipa.yml，产物 Fuel-unsigned.ipa，dist/ 放直链包。
 
 ## SideStore 自签安装（7 天续签）
 1. iPhone 装 SideStore（需电脑首次配对一次，或用已装好的 AltStore/SideStore）。
