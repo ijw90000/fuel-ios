@@ -5,8 +5,8 @@
 <key>CFBundleName</key><string>Fuel</string>
 <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
 <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-<key>CFBundleShortVersionString</key><string>1.0.1</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.0.24</string>
+<key>CFBundleVersion</key><string>24</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconName</key><string>AppIcon</string><key>CFBundleIconFiles</key><array><string>AppIcon</string></array></dict></dict>
 <key>LSRequiresIPhoneOS</key><true/>

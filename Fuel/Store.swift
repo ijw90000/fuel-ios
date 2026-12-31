@@ -9,7 +9,7 @@ import Security
 //   GET  /admin/status -> {ok,counts,serverSeq,lastSyncAt,...}
 //   POST /admin/usage  {plate|name, liters, operator, time?, km?, hours?, handler?, purpose?, note?, category?}
 //        -> {ok, duplicate, record, equipment?}，duplicate=true 表示已记过、不重复记
-//   POST /admin/refuel {operator, liters?=18000, time?, supplier?, note?, bol?, fuelType?, meterBefore?, meterAfter?, handler?}
+//   POST /admin/refuel {operator, liters（必填，App 不设默认）, time?, supplier?, note?, bol?, fuelType?, meterBefore?, meterAfter?, handler?}
 //        -> {ok, duplicate, record}
 //   剩余油量按 H5 computeStock 同口径走账：进油+、用油-、校准对齐实测；预警提醒值缺省 5000L
 //   （服务端 meta.lowThreshold 已设 5000，见 ADMIN-API 多用户节；App 内可改，只存本机）
@@ -25,7 +25,13 @@ import Security
   @Published var threshold: Double = 5000
   @Published var truncated = false
 
-  let base = "https://daming-fuel-sync.ijw90000.workers.dev"
+  @Published var base: String = UserDefaults.standard.string(forKey: "syncBase")
+    ?? "https://daming-fuel-sync.ijw90000.workers.dev"
+
+  func setBase(_ v: String) {
+    base = v.trimmingCharacters(in: .whitespaces)
+    UserDefaults.standard.set(base, forKey: "syncBase")
+  }
   let tankCapacity: Double = 29000
   let operatorName = "沐葵"
 
@@ -100,6 +106,7 @@ import Security
         got[c] = rows
         if rows.count >= 2000 { trunc = true }
       }
+      saveFirstSyncSnapshotIfNeeded()
       refuels = got["refuels"] ?? []
       usages = got["usages"] ?? []
       adjusts = got["adjusts"] ?? []
@@ -111,6 +118,26 @@ import Security
       msg = e.text
     } catch {
       msg = "刷新失败：网络异常"
+    }
+  }
+
+  // 首次同步前备份（设置页「恢复首次同步前备份」用；只存本机）
+  func saveFirstSyncSnapshotIfNeeded() {
+    let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    let dir = docs.appendingPathComponent("backups", isDirectory: true)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let url = dir.appendingPathComponent("before_first_sync.json")
+    guard !FileManager.default.fileExists(atPath: url.path) else { return }
+    let snap: [String: JSONValue] = [
+      "app": .str("大明油管家"), "version": .str(APP_VERSION),
+      "exportedAt": .str(dayString(Date())),
+      "usages": .arr(usages.map { .obj($0) }),
+      "refuels": .arr(refuels.map { .obj($0) }),
+      "adjusts": .arr(adjusts.map { .obj($0) }),
+      "equipments": .arr(equipments.map { .obj($0) }),
+    ]
+    if let data = try? JSONEncoder().encode(JSONValue.obj(snap)) {
+      try? data.write(to: url, options: .atomic)
     }
   }
 
@@ -166,11 +193,13 @@ import Security
   }
 
   func addRefuel(liters: Double, date: Date, supplier: String, note: String,
+                 bol: String = "",
                  meterBefore: Double?, meterAfter: Double?) async -> Bool {
     var body: [String: JSONValue] = [
       "liters": .num(liters), "operator": .str(operatorName), "time": .str(dayString(date)),
     ]
     if !supplier.isEmpty { body["supplier"] = .str(supplier) }
+    if !bol.isEmpty { body["bol"] = .str(bol) }
     if !note.isEmpty { body["note"] = .str(note) }
     if let meterBefore { body["meterBefore"] = .num(meterBefore) }
     if let meterAfter { body["meterAfter"] = .num(meterAfter) }
