@@ -449,7 +449,7 @@ struct UsagesView: View {
 
 // MARK: - 设备页
 
-func equipUsages(_ store: Store, _ eq: Row) -> [Row] {
+@MainActor func equipUsages(_ store: Store, _ eq: Row) -> [Row] {
   let eqId = eq["id"]?.s ?? ""
   let name = eq["name"]?.s ?? ""
   let plate = (eq["plate"]?.s ?? "").uppercased()
